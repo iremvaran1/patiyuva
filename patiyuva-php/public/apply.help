@@ -1,0 +1,41 @@
+<?php
+require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/../includes/auth.php";
+include __DIR__ . "/../includes/header.php";
+
+if (!isLoggedIn()) {
+  echo "<p>Başvuru yapmak için giriş yapmalısın. <a href='login.php'>Giriş</a></p>";
+  include __DIR__ . "/../includes/footer.php";
+  exit;
+}
+
+$animal_id = isset($_GET["animal_id"]) ? (int)$_GET["animal_id"] : 0;
+
+$stmt = $pdo->prepare("SELECT * FROM animals WHERE id = ?");
+$stmt->execute([$animal_id]);
+$animal = $stmt->fetch();
+
+if (!$animal) {
+  echo "<p>İlan bulunamadı.</p>";
+  include __DIR__ . "/../includes/footer.php";
+  exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  $message = trim($_POST["message"] ?? "");
+
+  $stmt = $pdo->prepare("INSERT INTO applications (user_id, animal_id, message) VALUES (?, ?, ?)");
+  $stmt->execute([$_SESSION["user"]["id"], $animal_id, $message]);
+
+  echo "<p>✅ Başvurun alındı! Admin onayından sonra bilgilendirileceksin.</p>";
+}
+?>
+
+<h2>Başvuru: <?= htmlspecialchars($animal["name"]) ?></h2>
+
+<form method="post">
+  <textarea name="message" rows="5" placeholder="Kendini tanıt, neden sahiplenmek istiyorsun?" required></textarea><br>
+  <button type="submit">Başvuruyu Gönder</button>
+</form>
+
+<?php include __DIR__ . "/../includes/footer.php"; ?>
